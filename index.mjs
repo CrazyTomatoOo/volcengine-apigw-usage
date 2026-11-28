@@ -93,23 +93,44 @@ function apiBase(auth) {
 
 // 静态模型元数据（来源：本机 pi 的 volcengine-apigw/* 配置）
 // 网关 /v1/models 只返回 id/name/credit；context/cost/reasoning/inputs 等从此表补充。
+// reasoning 强度通过 variants 的键声明（magpie 规范：variants 的键即模型的
+// 思考强度级别）。来源：models.dev + 各厂商文档；网关 /v1/models 不返回该字段。
+// 各级别取值约定：none=关闭思考；on=仅开关式切换；low/medium/high/xhigh/max=分级。
 const MODEL_META = {
-  "deepseek-v4-flash": { context: 1000000, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.15, output: 0.6, cache: { read: 0.003, write: 0 } } },
-  "deepseek-v4.1-flash": { context: 1048576, output: 384000, reasoning: true, image: true, inputs: ["text", "image"] },
-  "deepseek-v4-pro": { context: 1000000, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.66, output: 1.98, cache: { read: 0.022, write: 0 } } },
-  "doubao-seed-2.1-pro": { context: 256000, output: 128000, reasoning: false, image: true, inputs: ["text", "image"] },
-  "glm-5.2": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 1.4, output: 4.4, cache: { read: 0.26, write: 0 } } },
-  "glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 1.4, output: 4.4, cache: { read: 0.26, write: 0 } } },
-  "glm-5.3-flash": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.15, output: 0.5, cache: { read: 0.03, write: 0 } } },
-  "hy3": { context: 192000, output: 128000, reasoning: true, image: true, inputs: ["text", "image"] },
+  "deepseek-v4-flash": { context: 1000000, output: 384000, reasoning: true, image: false, inputs: ["text"], cost: { input: 0.15, output: 0.6, cache: { read: 0.003, write: 0 } }, variants: { none: {}, low: {}, high: {} } },
+  "deepseek-v4.1-flash": { context: 1048576, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, minimal: {}, low: {}, medium: {}, high: {}, xhigh: {}, max: {} } },
+  "volcengine/deepseek-v4.1-flash": { context: 1048576, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, minimal: {}, low: {}, medium: {}, high: {}, xhigh: {}, max: {} } },
+  "baidu/deepseek-v4.1-flash": { context: 1048576, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, minimal: {}, low: {}, medium: {}, high: {}, xhigh: {}, max: {} } },
+  "dashscope/deepseek-v4.1-flash": { context: 1048576, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, minimal: {}, low: {}, medium: {}, high: {}, xhigh: {}, max: {} } },
+  "tencent/deepseek-v4.1-flash": { context: 1048576, output: 384000, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, minimal: {}, low: {}, medium: {}, high: {}, xhigh: {}, max: {} } },
+  "deepseek-v4-pro": { context: 1000000, output: 384000, reasoning: true, image: false, inputs: ["text"], cost: { input: 0.66, output: 1.98, cache: { read: 0.022, write: 0 } }, variants: { none: {}, low: {}, high: {} } },
+  "doubao-seed-2.1-pro": { context: 256000, output: 128000, reasoning: true, image: true, inputs: ["text", "image"], variants: { on: {} } },
+  "glm-5.2": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], cost: { input: 1.4, output: 4.4, cache: { read: 0.26, write: 0 } }, variants: { high: {} } },
+  "glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], cost: { input: 1.4, output: 4.4, cache: { read: 0.26, write: 0 } }, variants: { low: {}, high: {}, max: {} } },
+  "glm-5.3-flash": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.15, output: 0.5, cache: { read: 0.03, write: 0 } }, variants: { low: {}, high: {}, max: {} } },
+  "dashscope/glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], variants: { low: {}, high: {}, max: {} } },
+  "volcengine/glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], variants: { low: {}, high: {}, max: {} } },
+  "baidu/glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], variants: { low: {}, high: {}, max: {} } },
+  "tencent/glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], variants: { low: {}, high: {}, max: {} } },
+  "zhipu/glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: false, inputs: ["text"], cost: { input: 1.4, output: 4.4, cache: { read: 0.26, write: 0 } }, variants: { low: {}, high: {}, max: {} } },
+  "zhipu/glm-5.4": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { low: {}, high: {}, max: {} } },
+  "hy3": { context: 256000, output: 128000, reasoning: true, image: false, inputs: ["text"], variants: { low: {}, high: {} } },
+  "hy4": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, low: {}, high: {} } },
+  "hy4-flash": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, high: {} } },
+  // kimi-k2.7-code 思考常开，不支持级别控制：reasoning:true 但无 variants
   "kimi-k2.7-code": { context: 262144, output: 262144, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.95, output: 4, cache: { read: 0.19, write: 0 } } },
-  "kimi-k3": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 3, output: 15, cache: { read: 0.3, write: 3 } } },
-  "MiniMax-M3": { context: 1048576, output: 512000, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.3, output: 1.2, cache: { read: 0.06, write: 0 } } },
-  "qwen3.7-max": { context: 1000000, output: 65536, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 2.5, output: 7.5, cache: { read: 0.5, write: 3.125 } } },
-  "qwen3.7-plus": { context: 1000000, output: 64000, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.4, output: 1.6, cache: { read: 0.04, write: 0.5 } } },
-  "qwen3.8-flash": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.15, output: 0.47, cache: { read: 0.016, write: 0.2 } } },
-  "qwen3.8-max": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 2, output: 6, cache: { read: 0.25, write: 2.5 } } },
-  "zhipu/glm-5.3": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 1.4, output: 4.4, cache: { read: 0.26, write: 0 } } },
+  "kimi-k3": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 3, output: 15, cache: { read: 0.3, write: 3 } }, variants: { low: {}, high: {}, max: {} } },
+  "tencent/kimi-k3": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { low: {}, high: {}, max: {} } },
+  "dashscope/kimi-k3.1-pro": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { low: {}, high: {}, max: {} } },
+  "baidu/kimi-k3.1-pro": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { low: {}, high: {}, max: {} } },
+  "moonshot/kimi-k3.1-pro": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { low: {}, high: {}, max: {} } },
+  "MiniMax-M3": { context: 1048576, output: 512000, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.3, output: 1.2, cache: { read: 0.06, write: 0 } }, variants: { on: {} } },
+  "MiniMax-M3.1-Flash": { context: 1048576, output: 512000, reasoning: true, image: true, inputs: ["text", "image"], variants: { low: {}, medium: {}, high: {}, xhigh: {}, max: {} } },
+  "qwen3.7-max": { context: 1000000, output: 65536, reasoning: true, image: false, inputs: ["text"], cost: { input: 2.5, output: 7.5, cache: { read: 0.5, write: 3.125 } }, variants: { on: {} } },
+  "qwen3.7-plus": { context: 1000000, output: 64000, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.4, output: 1.6, cache: { read: 0.04, write: 0.5 } }, variants: { on: {} } },
+  "qwen3.8-flash": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 0.15, output: 0.47, cache: { read: 0.016, write: 0.2 } }, variants: { low: {}, medium: {} } },
+  "qwen3.8-max": { context: 1000000, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], cost: { input: 2, output: 6, cache: { read: 0.25, write: 2.5 } }, variants: { low: {}, medium: {} } },
+  "qwen4-max": { context: 1048576, output: 131072, reasoning: true, image: true, inputs: ["text", "image"], variants: { none: {}, low: {}, high: {}, xhigh: {} } },
 }
 
 // 默认元数据：网关返回了 MODEL_META 未收录的新模型时回退
@@ -147,6 +168,8 @@ function buildModels(data) {
     if (typeof m.credit === "number" && m.credit > 0) {
       model.rate = m.credit
     }
+    // variants：思考强度级别（magpie 规范——variants 的键即级别）
+    if (meta.variants) model.variants = meta.variants
     out[m.id] = model
   }
   return out
